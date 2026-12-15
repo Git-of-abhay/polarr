@@ -13,8 +13,8 @@ const Human = (() => {
     return new Promise((res) => {
       const box = document.getElementById("cfbox"); box.textContent = ""; box.hidden = false;
       const done = (t) => { box.hidden = true; res(t); };
-      try { window.turnstile.render(box, { sitekey: key, appearance: "interaction-only", callback: done, "error-callback": () => done(null), "timeout-callback": () => done(null) }); } catch { done(null); }
-      setTimeout(() => done(null), 25000);
+      try { window.turnstile.render(box, { sitekey: key, appearance: "interaction-only", callback: done, "error-callback": () => done(null), "timeout-callback": () => done(null), "before-interactive-callback": () => { if (typeof toast === "function") toast("Tick the box to show you are human."); } }); } catch { done(null); }
+      setTimeout(() => done(null), 90000); // long enough for a person to find and tick the box
     });
   }
   return { token, get enabled() { return !!key; } };
