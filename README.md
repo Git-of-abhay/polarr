@@ -6,6 +6,8 @@ Live: https://polarr.pages.dev
 
 Made by **Abhay**. Source: https://github.com/Git-of-abhay/polarr
 
+Like it? [Buy me a coffee](https://buymeacoffee.com/beingabhaya). It is optional and unlocks nothing; everything stays free.
+
 Inspired by [I Hate Dating](https://github.com/MrSpideyNihal/ihatedating) by Nihal ([@Nihal_rodge](https://x.com/Nihal_rodge)). Polarr's code, design and characters are its own.
 
 ## What it does
