@@ -18,7 +18,7 @@ Inspired by [I Hate Dating](https://github.com/MrSpideyNihal/ihatedating) by Nih
 - Hearts on messages, a rose to the person. Two roses make a link.
 - Find someone by exact username (with a note), or use the Lost and Found board.
 - Four takes packs, language and country preference, wait-time estimate, chat recap, private streak.
-- Reports with reasons, automatic pauses at three different reporters, an admin review page.
+- Reports with reasons, automatic pauses when several people report the same thing, an admin review page.
 - Installable, works offline for the page shell.
 
 ## How it is built

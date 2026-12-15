@@ -1,5 +1,6 @@
 // polarr-mod: reports and suspensions. Internal only: browsers never talk to it, other services do (shared key).
-// Rule: 3 different people report the same person within 24h -> suspended. Repeat offenders get longer
+// Rule: enough different people report the same person for the SAME reason within 24h -> suspended (REPORTS_NEEDED, default 3,
+// can be changed without touching code). Mixed complaints do not add up. Repeat offenders get longer
 // suspensions (24h, 7d, 30d). From the 2nd strike the network (hashed IP) is suspended for 24h too.
 const enc = new TextEncoder();
 function same(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
@@ -28,15 +29,16 @@ export default {
         if (ti && ri && ti === ri) return json({ ok: true, ignored: true }); // same network: could be one person reporting themselves
         const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE reporter_pid=? AND ts>?").bind(rp, now - 24 * H).first();
         if (day.n >= 20) return json({ ok: true, ignored: true }); // report spam
-        await env.DB.prepare("INSERT OR REPLACE INTO reports(target_pid,reporter_pid,ts,reason) VALUES(?,?,?,?)").bind(tp, rp, now, REASONS.includes(b.reason) ? b.reason : "other").run();
-        const c = await env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE target_pid=? AND ts>?").bind(tp, now - 24 * H).first();
+        const reason = REASONS.includes(b.reason) ? b.reason : "other", NEED = Math.max(2, Number(env.REPORTS_NEEDED) || 3);
+        await env.DB.prepare("INSERT OR REPLACE INTO reports(target_pid,reporter_pid,ts,reason) VALUES(?,?,?,?)").bind(tp, rp, now, reason).run();
+        const c = await env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE target_pid=? AND reason=? AND ts>?").bind(tp, reason, now - 24 * H).first(); // same complaint only
         const active = await env.DB.prepare("SELECT 1 FROM bans WHERE kind='pid' AND k=? AND until>?").bind(tp, now).first();
-        if (c.n >= 3 && !active) {
+        if (c.n >= NEED && !active) {
           const st = await env.DB.prepare("SELECT n FROM strikes WHERE pid=?").bind(tp).first(), n = (st ? st.n : 0) + 1;
           await env.DB.prepare("INSERT OR REPLACE INTO strikes(pid,n) VALUES(?,?)").bind(tp, n).run();
           await env.DB.prepare("INSERT OR REPLACE INTO bans(kind,k,until,reason) VALUES('pid',?,?,?)").bind(tp, now + DURATIONS[Math.min(n - 1, 2)], "reports").run();
           if (n >= 2 && ti) await env.DB.prepare("INSERT OR REPLACE INTO bans(kind,k,until,reason) VALUES('ip',?,?,?)").bind(ti, now + 24 * H, "repeat reports").run();
-          await env.DB.prepare("INSERT INTO audit(ts,action,kind,k,note) VALUES(?,?,?,?,?)").bind(now, "auto-ban", "pid", tp, "strike " + n + " after 3 reports").run();
+          await env.DB.prepare("INSERT INTO audit(ts,action,kind,k,note) VALUES(?,?,?,?,?)").bind(now, "auto-ban", "pid", tp, "strike " + n + ", repeated \"" + reason + "\" reports").run();
           await env.DB.prepare("DELETE FROM reports WHERE target_pid=?").bind(tp).run();
           return json({ ok: true, banned: true, strike: n });
         }
@@ -55,7 +57,7 @@ async function admin(req, env, url) {
   try {
     if (url.pathname === "/admin/overview") {
       const byReason = (await env.DB.prepare("SELECT reason, COUNT(*) AS n FROM reports WHERE ts>? GROUP BY reason ORDER BY n DESC").bind(now - 7 * 24 * H).all()).results;
-      const pending = (await env.DB.prepare("SELECT target_pid, COUNT(DISTINCT reporter_pid) AS reporters, MAX(ts) AS last, GROUP_CONCAT(DISTINCT reason) AS reasons FROM reports WHERE ts>? GROUP BY target_pid ORDER BY reporters DESC, last DESC LIMIT 30").bind(now - 24 * H).all()).results;
+      const pending = (await env.DB.prepare("SELECT target_pid, reason AS reasons, COUNT(DISTINCT reporter_pid) AS reporters, MAX(ts) AS last FROM reports WHERE ts>? GROUP BY target_pid, reason ORDER BY reporters DESC, last DESC LIMIT 30").bind(now - 24 * H).all()).results;
       const bans = (await env.DB.prepare("SELECT kind,k,until,reason FROM bans WHERE until>? ORDER BY until DESC LIMIT 100").bind(now).all()).results;
       const audit = (await env.DB.prepare("SELECT ts,action,kind,k,note FROM audit ORDER BY ts DESC LIMIT 30").all()).results;
       return j({ byReason, pending, bans, audit });
