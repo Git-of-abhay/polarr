@@ -1,0 +1,47 @@
+name = "polarr-watch"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Runs every 5 minutes, asks every service "are you up?", keeps 48 hours of results, and alerts on changes.
+# It reaches the other Workers through service bindings (workers.dev URLs between Workers do not work).
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "polarr-watch"
+database_id = "76185269-6bcf-49e8-8350-20d6db2f18b3"
+
+[[services]]
+binding = "S_AUTH"
+service = "polarr-auth"
+[[services]]
+binding = "S_PROFILE"
+service = "polarr-profile"
+[[services]]
+binding = "S_SOCIAL"
+service = "polarr-social"
+[[services]]
+binding = "S_BOARD"
+service = "polarr-board"
+[[services]]
+binding = "S_MOD"
+service = "polarr-mod"
+[[services]]
+binding = "S_MATCH"
+service = "polarr-match"
+[[services]]
+binding = "S_CHAT"
+service = "polarr-chat"
+[[services]]
+binding = "S_MATCH_B"
+service = "polarr-match-b"
+[[services]]
+binding = "S_CHAT_B"
+service = "polarr-chat-b"
+[[services]]
+binding = "S_MATCH_C"
+service = "polarr-match-c"
+[[services]]
+binding = "S_CHAT_C"
+service = "polarr-chat-c"

@@ -1,0 +1,10 @@
+# secrets and local state
+.dev.vars
+.env
+.wrangler/
+node_modules/
+*.log
+# the very first prototype, replaced by services/ and preview/
+/public/
+/src/
+/wrangler.toml

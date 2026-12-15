@@ -1,0 +1,11 @@
+name = "polarr-profile"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://polarr.pages.dev,http://localhost:8790"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "polarr-profile"
+database_id = "70fa4c69-0f91-4eef-8454-e2c5e958c3f9"

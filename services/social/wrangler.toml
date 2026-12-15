@@ -1,0 +1,21 @@
+name = "polarr-social"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://polarr.pages.dev,http://localhost:8790"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "polarr-social"
+database_id = "b99d504c-a300-4a55-b49f-c2ab23a6e787"
+
+# Worker-to-Worker calls on workers.dev need a service binding. If auth is down we still list links, just without names.
+[[services]]
+binding = "AUTH"
+service = "polarr-auth"
+
+# Suspended people can't send requests. If the mod service is down we allow (fail open) so social keeps working.
+[[services]]
+binding = "MOD"
+service = "polarr-mod"

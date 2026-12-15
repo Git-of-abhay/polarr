@@ -1,0 +1,11 @@
+name = "polarr-mod"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://polarr.pages.dev,http://localhost:8790"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "polarr-mod"
+database_id = "b7cf6775-90ea-49a9-801f-5263d6044c77"

@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Polarr admin</title><meta name="robots" content="noindex,nofollow"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="legal.css">
+<style>input{width:100%;border:3px solid #111;border-radius:10px;padding:10px;font:inherit}button{border:3px solid #111;border-radius:8px;background:#fff;padding:5px 9px;font:700 12px var(--m);text-transform:uppercase;cursor:pointer;box-shadow:3px 3px 0 #111}button.d{background:var(--y)}.bar{height:14px;background:#111;display:inline-block;vertical-align:middle}td button{margin:2px}</style></head><body><main>
+<div class="top"><img src="assets/favicon.svg" alt=""><b>Polarr admin</b> <span class="mut">Review queue. Needs the admin key.</span></div>
+<div class="box" id="login"><label>Admin key<input id="key" type="password" autocomplete="off" placeholder="paste the key"></label><p><button class="d" onclick="load()">Open</button></p><p id="err" class="mut" role="alert"></p></div>
+<div id="main" hidden>
+<h2>Reports in the last 7 days, by reason</h2><div class="box" id="byReason"></div>
+<h2>Being reported now (last 24 hours)</h2><div class="box"><table><thead><tr><th>Person (opaque id)</th><th>Different reporters</th><th>Reasons</th><th>Last</th><th></th></tr></thead><tbody id="pending"></tbody></table></div>
+<h2>Active pauses</h2><div class="box"><table><thead><tr><th>Kind</th><th>Id</th><th>Until</th><th>Why</th><th></th></tr></thead><tbody id="bans"></tbody></table></div>
+<h2>Recent actions</h2><div class="box"><table><thead><tr><th>When</th><th>Action</th><th>Kind</th><th>Id</th><th>Note</th></tr></thead><tbody id="audit"></tbody></table></div>
+<p class="mut">Ids are anonymous. A person is identified only by a code that can't be traced back to an account here. Auto-pauses happen at 3 different reporters.</p></div>
+<script>
+const API=/^(localhost|127\.)/.test(location.hostname)?"http://localhost:8806":"https://polarr-mod.abcodeforces.workers.dev",$=i=>document.getElementById(i);
+const when=t=>new Date(t).toLocaleString(), td=(...c)=>{const r=document.createElement("tr");for(const x of c){const e=document.createElement("td");if(x instanceof Node)e.append(x);else e.textContent=x??"";r.append(e)}return r};
+const key=()=>sessionStorage.getItem("pl_admin")||"";
+async function call(path,body){const r=await fetch(API+path,{method:body?"POST":"GET",headers:{"x-admin-key":key(),...(body?{"content-type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});if(r.status===401)throw new Error("Wrong key.");if(!r.ok)throw new Error("Server said "+r.status);return r.json()}
+const btn=(t,fn,c)=>{const b=document.createElement("button");b.textContent=t;if(c)b.className=c;b.onclick=fn;return b};
+async function load(){ if($("key").value){sessionStorage.setItem("pl_admin",$("key").value);$("key").value=""}
+ try{const o=await call("/admin/overview");$("login").hidden=true;$("main").hidden=false;$("err").textContent="";
+  const max=Math.max(1,...o.byReason.map(x=>x.n));$("byReason").textContent="";if(!o.byReason.length)$("byReason").textContent="No reports this week.";
+  for(const x of o.byReason){const d=document.createElement("div");const b=document.createElement("span");b.className="bar";b.style.width=Math.round(x.n/max*60)+"%";d.append((x.reason||"other")+" ",b," "+x.n);$("byReason").append(d)}
+  $("pending").textContent="";for(const p of o.pending)$("pending").append(td(p.target_pid,p.reporters,p.reasons,when(p.last),(()=>{const s=document.createElement("span");s.append(btn("Pause 24h",()=>act("/admin/ban",{kind:"pid",k:p.target_pid,hours:24,note:"admin from queue"}),"d"),btn("Pause 7d",()=>act("/admin/ban",{kind:"pid",k:p.target_pid,hours:168,note:"admin from queue"})));return s})()));
+  if(!o.pending.length)$("pending").append(td("Nobody right now.","","","",""));
+  $("bans").textContent="";for(const b of o.bans)$("bans").append(td(b.kind,b.k,when(b.until),b.reason,btn("Lift",()=>act("/admin/unban",{kind:b.kind,k:b.k,note:"lifted"}))));
+  if(!o.bans.length)$("bans").append(td("None.","","","",""));
+  $("audit").textContent="";for(const a of o.audit)$("audit").append(td(when(a.ts),a.action,a.kind,a.k,a.note));
+ }catch(e){sessionStorage.removeItem("pl_admin");$("login").hidden=false;$("main").hidden=true;$("err").textContent=e.message==="Failed to fetch"?"Can't reach the mod service.":e.message}}
+async function act(p,b){if(!confirm("Do it?"))return;try{await call(p,b);load()}catch(e){alert(e.message)}}
+if(key())load();
+</script></main></body></html>

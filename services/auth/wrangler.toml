@@ -1,0 +1,11 @@
+name = "polarr-auth"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://polarr.pages.dev,http://localhost:8790,http://localhost:8788"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "polarr-auth"
+database_id = "2f6fa7d4-151c-46c3-9987-e24dba57ba5c"

@@ -1,0 +1,19 @@
+name = "polarr-match-c"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://polarr.pages.dev,http://localhost:8790"
+
+[[durable_objects.bindings]]
+name = "MM"
+class_name = "Matchmaker"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Matchmaker"]
+
+# Suspended people can't join the queue. If the mod service is down we let people in (fail open).
+[[services]]
+binding = "MOD"
+service = "polarr-mod"

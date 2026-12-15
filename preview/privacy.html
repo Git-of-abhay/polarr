@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy and how chats are deleted - Polarr</title><meta name="robots" content="index"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="legal.css"></head><body><main>
+<div class="top"><img src="assets/favicon.svg" alt=""><a href="./">Polarr</a> / <a href="terms.html">Terms</a></div>
+<h1>Privacy, and how chats are deleted</h1><p class="mut">Plain language. Last updated December 2026.</p>
+<div class="box"><b>Short version:</b> chats are temporary and are never stored in a database. We keep the minimum needed to run accounts, matching and safety. No ads, no analytics, no cookies.</div>
+
+<div class="box"><b>Who runs this.</b> Polarr is made and run by <b>Abhay</b>, as a free hobby project.</div>
+
+<h2>How chats are deleted</h2>
+<ul>
+<li>While you chat, messages sit in a temporary room on Cloudflare, only so both of you can reconnect after a dropped connection.</li>
+<li>The room is wiped <b>5 minutes after the chat ends</b> or goes quiet, and at the latest <b>3 hours after it started</b>.</li>
+<li>Either of you can press <b>Wipe now</b> to delete the room for both of you immediately.</li>
+<li>Messages are <b>never</b> copied into the accounts, profiles, links or board databases.</li>
+<li>Links and phone numbers are removed from messages before the other person sees them.</li>
+<li><b>Saving a chat</b> only works if both of you agree, and the copy goes to <b>your own device only</b>. We can't see it or delete it for you. The other person can still screenshot or copy what you write, and we can't stop that.</li>
+</ul>
+
+<h2>What we keep</h2>
+<table><tr><th>What</th><th>Why</th><th>How long</th></tr>
+<tr><td>Guest id (random)</td><td>So your profile and links survive a reload</td><td>Until cleared</td></tr>
+<tr><td>Username, salted password hash, recovery-code hash</td><td>Only if you make an account. We never see your password.</td><td>While the account exists</td></tr>
+<tr><td>Preferences, language, country preference, your hot-take answers</td><td>Matching</td><td>While the account or guest exists</td></tr>
+<tr><td>Links: two account ids, the nicknames used, a date</td><td>So linked people can find each other</td><td>Until either of you unlinks</td></tr>
+<tr><td>Requests and blocks</td><td>Username search and blocking</td><td>Blocks are permanent. Requests until answered.</td></tr>
+<tr><td>Lost and Found posts</td><td>The public board</td><td>24 hours, or until deleted or reported</td></tr>
+<tr><td>A salted, one-way hash of your network address</td><td>Rate limits and suspensions. It can't be turned back into your address.</td><td>Short windows (minutes to a day); longer only for a suspension</td></tr>
+<tr><td>Reports: anonymous ids and a reason</td><td>The rule that three different people reporting someone pauses their access</td><td>As long as needed to enforce suspensions</td></tr>
+</table>
+
+<h2>Things that happen in your browser only</h2>
+<ul><li>Your sign-in token, saved takes, blocked people, saved chats, and your streak are stored in your browser's local storage on your device. Clearing browser data removes them.</li>
+<li>Your streak and chat counter are never sent anywhere.</li>
+<li>The app can be installed on your home screen and keeps its page files for offline use. Chat still needs a connection.</li></ul>
+
+<h2>Country and "near me"</h2>
+<p>Cloudflare tells our servers roughly what country a connection comes from. If you tick "prefer people in my country", it is compared with the other person's, in memory, during matching. It is not stored and never shown to anyone.</p>
+
+<h2>Human check</h2>
+<p>When it is switched on, Cloudflare Turnstile may run when you create a guest or an account, to keep bots out. Cloudflare may collect browser signals for that. See Cloudflare's privacy policy.</p>
+
+<h2>Who can see what</h2>
+<ul><li>The person you chat with sees your random nickname and what you write. Not your username, unless you both give a rose and link.</li>
+<li>Someone who searches your exact username can send you a request. They can't browse accounts.</li>
+<li>Our service providers (Cloudflare) process data to run the app.</li></ul>
+
+<h2>Your choices</h2>
+<ul><li>Delete a saved chat from My chats, wipe a live chat, unlink someone, delete your Lost and Found post, or log out.</li>
+<li>There is no "delete my account" button yet. Until there is, ask via the contact below and we will remove your account, profile and links.</li></ul>
+
+<h2>Contact</h2>
+<p class="box">[Contact for privacy requests: to be added by the site operator before launch]</p>
+<p class="mut">This is a plain-language policy for a small project, not legal advice. Have it reviewed before a public launch, especially for your country's rules on age limits and data protection.</p>
+</main></body></html>
