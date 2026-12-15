@@ -4,7 +4,7 @@ Anonymous chat with your total opposite. Swipe 10 hot takes, get matched with th
 
 Live: https://polarr.pages.dev
 
-Made by **Abhay**.
+Made by **Abhay**. Source: https://github.com/Git-of-abhay/polarr
 
 Inspired by [I Hate Dating](https://github.com/MrSpideyNihal/ihatedating) by Nihal ([@Nihal_rodge](https://x.com/Nihal_rodge)). Polarr's code, design and characters are its own.
 
