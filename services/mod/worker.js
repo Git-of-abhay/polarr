@@ -1,7 +1,7 @@
 // polarr-mod: reports and suspensions. Internal only: browsers never talk to it, other services do (shared key).
 // Rule: enough different people report the same person for the SAME reason within 24h -> suspended (REPORTS_NEEDED, default 3,
 // can be changed without touching code). Mixed complaints do not add up. Repeat offenders get longer
-// suspensions (24h, 7d, 30d). From the 2nd strike the network (hashed IP) is suspended for 24h too.
+// suspensions (24h, 7d, 30d). Nothing here knows or stores anyone's network address.
 const enc = new TextEncoder();
 function same(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 const CORS = (req, env) => { const o = req.headers.get("Origin") || ""; return { "Access-Control-Allow-Origin": (env.ALLOWED_ORIGINS || "").split(",").includes(o) ? o : "null", "Access-Control-Allow-Headers": "content-type,x-admin-key", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Vary": "Origin" }; };
@@ -18,15 +18,13 @@ export default {
     const now = Date.now();
     try {
       if (url.pathname === "/check") {
-        const pid = (url.searchParams.get("pid") || "").slice(0, 12), ip = (url.searchParams.get("ip") || "").slice(0, 16);
-        const r = await env.DB.prepare("SELECT MAX(until) AS u FROM bans WHERE until>? AND ((kind='pid' AND k=?) OR (kind='ip' AND k=?))").bind(now, pid, ip || "-").first();
+        const pid = (url.searchParams.get("pid") || "").slice(0, 12);
+        const r = await env.DB.prepare("SELECT MAX(until) AS u FROM bans WHERE until>? AND (kind='pid' AND k=?)").bind(now, pid).first();
         return json(r && r.u ? { banned: true, until: r.u } : { banned: false });
       }
       if (url.pathname === "/report" && req.method === "POST") {
         const b = await req.json().catch(() => ({})), tp = String(b.target || "").slice(0, 12), rp = String(b.reporter || "").slice(0, 12);
-        const ti = String(b.targetIp || "").slice(0, 16), ri = String(b.reporterIp || "").slice(0, 16);
         if (!tp || !rp || tp === rp) return json({ ok: true, ignored: true });
-        if (ti && ri && ti === ri) return json({ ok: true, ignored: true }); // same network: could be one person reporting themselves
         const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE reporter_pid=? AND ts>?").bind(rp, now - 24 * H).first();
         if (day.n >= 20) return json({ ok: true, ignored: true }); // report spam
         const reason = REASONS.includes(b.reason) ? b.reason : "other", NEED = Math.max(2, Number(env.REPORTS_NEEDED) || 3);
@@ -37,7 +35,6 @@ export default {
           const st = await env.DB.prepare("SELECT n FROM strikes WHERE pid=?").bind(tp).first(), n = (st ? st.n : 0) + 1;
           await env.DB.prepare("INSERT OR REPLACE INTO strikes(pid,n) VALUES(?,?)").bind(tp, n).run();
           await env.DB.prepare("INSERT OR REPLACE INTO bans(kind,k,until,reason) VALUES('pid',?,?,?)").bind(tp, now + DURATIONS[Math.min(n - 1, 2)], "reports").run();
-          if (n >= 2 && ti) await env.DB.prepare("INSERT OR REPLACE INTO bans(kind,k,until,reason) VALUES('ip',?,?,?)").bind(ti, now + 24 * H, "repeat reports").run();
           await env.DB.prepare("INSERT INTO audit(ts,action,kind,k,note) VALUES(?,?,?,?,?)").bind(now, "auto-ban", "pid", tp, "strike " + n + ", repeated \"" + reason + "\" reports").run();
           await env.DB.prepare("DELETE FROM reports WHERE target_pid=?").bind(tp).run();
           return json({ ok: true, banned: true, strike: n });
@@ -63,7 +60,7 @@ async function admin(req, env, url) {
       return j({ byReason, pending, bans, audit });
     }
     if (req.method === "POST" && (url.pathname === "/admin/unban" || url.pathname === "/admin/ban")) {
-      const b = await req.json().catch(() => ({})), kind = b.kind === "ip" ? "ip" : "pid", k = String(b.k || "").slice(0, 16);
+      const b = await req.json().catch(() => ({})), kind = "pid", k = String(b.k || "").slice(0, 16);
       if (!k) return j({ error: "Missing id." }, 400);
       if (url.pathname === "/admin/unban") { await env.DB.prepare("DELETE FROM bans WHERE kind=? AND k=?").bind(kind, k).run(); if (kind === "pid") await env.DB.prepare("DELETE FROM strikes WHERE pid=?").bind(k).run(); }
       else await env.DB.prepare("INSERT OR REPLACE INTO bans(kind,k,until,reason) VALUES(?,?,?,?)").bind(kind, k, now + Math.min(Math.max(Number(b.hours) || 24, 1), 24 * 365) * H, "admin").run();

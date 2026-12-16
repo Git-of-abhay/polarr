@@ -44,7 +44,7 @@ Services trust each other only through one signed token and a shared internal ke
 
 ## Run it yourself
 
-Each service has its own `wrangler.toml` and, where it needs a database, a `schema.sql`. Secrets (`TOKEN_SECRET`, `INTERNAL_KEY`, `IP_SALT`, `ADMIN_KEY`) live in a `.dev.vars` file per service, which is not in this repo. Create your own, and replace the `database_id` values and the `*.workers.dev` addresses with yours.
+Each service has its own `wrangler.toml` and, where it needs a database, a `schema.sql`. Secrets (`TOKEN_SECRET`, `INTERNAL_KEY`, `ADMIN_KEY`) live in a `.dev.vars` file per service, which is not in this repo. Create your own, and replace the `database_id` values and the `*.workers.dev` addresses with yours.
 
 ```
 cd services/auth && npx wrangler d1 create polarr-auth      # put the id in wrangler.toml

@@ -33,7 +33,7 @@ async function human(env, req, token) {
   if (!env.TURNSTILE_SECRET) return true;
   if (!token || typeof token !== "string" || token.length > 2048) return false;
   try {
-    const f = new FormData(); f.set("secret", env.TURNSTILE_SECRET); f.set("response", token); f.set("remoteip", req.headers.get("cf-connecting-ip") || "");
+    const f = new FormData(); f.set("secret", env.TURNSTILE_SECRET); f.set("response", token);
     const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: f, signal: AbortSignal.timeout(3000) });
     return (await r.json()).success === true;
   } catch { return true; }
@@ -62,7 +62,6 @@ export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req, env) });
     const url = new URL(req.url), path = url.pathname;
-    const ip = await sha((req.headers.get("cf-connecting-ip") || "x") + env.IP_SALT);
     let b = {}; if (req.method === "POST") b = await req.json().catch(() => ({}));
     const bearer = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
 
@@ -85,14 +84,14 @@ export default {
 
       if (path === "/guest" && req.method === "POST") {
         if (!(await human(env, req, b.cf))) return json(req, env, { error: "Please complete the human check and try again.", needCheck: true }, 403);
-        if (!(await limit(env, "guest:" + ip, 20, DAY))) return json(req, env, { error: "Too many new guests from this network today." }, 429);
+        if (!(await limit(env, "guest:all", 3000, 3600000))) return json(req, env, { error: "Lots of people are joining right now. Try again in a few minutes." }, 429);
         const id = "g_" + rid(10);
-        await env.DB.prepare("INSERT INTO users(id,kind,ip_hash,created_at) VALUES(?,?,?,?)").bind(id, "guest", ip, Date.now()).run();
+        await env.DB.prepare("INSERT INTO users(id,kind,created_at) VALUES(?,?,?)").bind(id, "guest", Date.now()).run();
         return json(req, env, { token: await sign(env, id, "guest"), id, kind: "guest", label: "guest_" + id.slice(2, 6) });
       }
 
       if (path === "/signup" && req.method === "POST") {
-        if (!(await limit(env, "signup:" + ip, 10, DAY))) return json(req, env, { error: "Too many sign-ups from this network today." }, 429);
+        if (!(await limit(env, "signup:all", 300, 3600000))) return json(req, env, { error: "Lots of people are signing up right now. Try again in a few minutes." }, 429);
         const name = String(b.username || "").trim(), lc = name.toLowerCase(), pw = String(b.password || "");
         if (!USER.test(lc) || RESERVED.has(lc)) return json(req, env, { error: "Username: 3 to 20 letters, numbers or underscore." }, 400);
         if (pw.length < 8 || pw.length > 100) return json(req, env, { error: "Password must be 8 to 100 characters." }, 400);
@@ -104,13 +103,13 @@ export default {
         const g = tok && tok.kind === "guest" && (await env.DB.prepare("SELECT id FROM users WHERE id=? AND kind='guest'").bind(tok.uid).first());
         const id = g ? g.id : "u_" + rid(10);   // guest upgrade KEEPS the same id so links and roses survive
         if (g) await env.DB.prepare("UPDATE users SET kind='user',username=?,username_lc=?,pass_hash=?,pass_salt=?,recovery_hash=? WHERE id=?").bind(name, lc, hash, salt, rh, id).run();
-        else await env.DB.prepare("INSERT INTO users(id,kind,username,username_lc,pass_hash,pass_salt,recovery_hash,ip_hash,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(id, "user", name, lc, hash, salt, rh, ip, Date.now()).run();
+        else await env.DB.prepare("INSERT INTO users(id,kind,username,username_lc,pass_hash,pass_salt,recovery_hash,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(id, "user", name, lc, hash, salt, rh, Date.now()).run();
         return json(req, env, { token: await sign(env, id, "user"), id, kind: "user", username: name, recoveryCode: code, upgraded: !!g });
       }
 
       if (path === "/login" && req.method === "POST") {
         const lc = String(b.username || "").trim().toLowerCase();
-        if (!(await limit(env, "login:" + ip, 30, 3600000)) || !(await limit(env, "loginu:" + lc, 10, 3600000))) return json(req, env, { error: "Too many attempts. Try again later." }, 429);
+        if (!(await limit(env, "loginu:" + lc, 10, 3600000))) return json(req, env, { error: "Too many attempts. Try again later." }, 429);
         const u = await env.DB.prepare("SELECT * FROM users WHERE username_lc=?").bind(lc).first();
         const ok = u && same(await pbkdf2(String(b.password || ""), u.pass_salt), u.pass_hash);
         if (!ok) return json(req, env, { error: "Wrong username or password." }, 401);
@@ -119,7 +118,7 @@ export default {
 
       if (path === "/recover" && req.method === "POST") {
         const lc = String(b.username || "").trim().toLowerCase(), pw = String(b.newPassword || "");
-        if (!(await limit(env, "rec:" + ip, 5, 3600000))) return json(req, env, { error: "Too many attempts. Try again later." }, 429);
+        if (!(await limit(env, "rec:" + lc, 5, 3600000))) return json(req, env, { error: "Too many attempts. Try again later." }, 429);
         if (pw.length < 8 || pw.length > 100) return json(req, env, { error: "Password must be 8 to 100 characters." }, 400);
         const u = await env.DB.prepare("SELECT * FROM users WHERE username_lc=?").bind(lc).first();
         if (!u || !same(await sha("rc:" + String(b.code || "").trim().toUpperCase()), u.recovery_hash)) return json(req, env, { error: "Wrong username or recovery code." }, 401);

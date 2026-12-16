@@ -41,6 +41,7 @@ async function user(i) {
   try { cw.close(); } catch {} track(-1);
 }
 
+const lags = []; let lastT = Date.now(); const lagTimer = setInterval(() => { const n = Date.now(); lags.push(Math.max(0, n - lastT - 100)); lastT = n; }, 100); // client CPU saturation shows up as lag here
 const t00 = Date.now(), tick = setInterval(() => console.log(`t=${((Date.now() - t00) / 1000) | 0}s started=${S.started} matched=${S.matched} open=${S.open} nomatch=${S.noMatch} err=${S.errors} rejected=${S.joinRejected}`), 10000);
 const jobs = []; for (let i = 0; i < n; i++) { jobs.push(user(i)); await sl(ramp / n); }
 await Promise.all(jobs); clearInterval(tick);
@@ -51,4 +52,6 @@ console.log("\n=== RESULT ===", `\nusers: ${n}  ramp: ${RAMP}s  peak simultaneou
   `\ntime to match   p50 ${f(pct(S.tMatch, .5))}  p95 ${f(pct(S.tMatch, .95))}  max ${f(pct(S.tMatch, 1))}`,
   `\nsend ack        p50 ${f(pct(S.tAck, .5))}  p95 ${f(pct(S.tAck, .95))}  max ${f(pct(S.tAck, 1))}   (${S.tAck.length} acked, ${S.ended} refused because the chat had already ended, ${S.sent - S.tAck.length - S.ended} unaccounted)`,
   `\ndelivery to peer p50 ${f(pct(S.tDeliver, .5))}  p95 ${f(pct(S.tDeliver, .95))}  max ${f(pct(S.tDeliver, 1))}   (${S.delivered} delivered)`);
+clearInterval(lagTimer);
+console.log("JSON " + JSON.stringify({ users: n, matched: S.matched, noMatch: S.noMatch, errors: S.errors, rejected: S.joinRejected, chatFail: S.chatFail, peak: S.peakOpen, mP50: pct(S.tMatch, .5), mP95: pct(S.tMatch, .95), mMax: pct(S.tMatch, 1), aP50: pct(S.tAck, .5), aP95: pct(S.tAck, .95), acked: S.tAck.length, sent: S.sent, ended: S.ended, lagP95: pct(lags, .95), lagMax: pct(lags, 1) }));
 process.exit(0);

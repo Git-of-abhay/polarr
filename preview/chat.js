@@ -43,7 +43,7 @@ const Chat = (() => {
   function roseUI() { const b = $("roseBtn"); if (!b) return; b.disabled = linked || roseMine; b.classList.toggle("on", roseTheirs && !roseMine && !linked); $("roseT").textContent = linked ? "Linked" : roseMine ? "Rose given" : roseTheirs ? "Rose them back" : "Give a rose"; }
   const sys = (t) => { const d = document.createElement("div"); d.className = "note"; d.textContent = t; log().append(d); log().scrollTop = 1e9; };
   function setInput(on) { $("msg").disabled = !on; $("msg").placeholder = on ? "Say something they'll disagree with" : "This chat has ended"; }
-  function reset() { counted = false; topics = []; t0 = Date.now(); $("rsheet").hidden = true; log().textContent = ""; over = false; dead = false; tries = 0; clearTimeout(autoT); roseMine = roseTheirs = linked = false; roseUI(); saveMine = saveTheirs = saving = false; saveUI(); clearTimeout(wipeArmed); wipeArmed = null; $("wipeT").textContent = "Wipe now"; replyTo = null; $("rbar").hidden = true; $("typing").hidden = true; setInput(true); clearTimeout(reportArmed); reportArmed = null; }
+  function reset() { const ab = $("autobar"); if (ab) ab.hidden = true; counted = false; topics = []; t0 = Date.now(); $("rsheet").hidden = true; log().textContent = ""; over = false; dead = false; tries = 0; clearTimeout(autoT); roseMine = roseTheirs = linked = false; roseUI(); saveMine = saveTheirs = saving = false; saveUI(); clearTimeout(wipeArmed); wipeArmed = null; $("wipeT").textContent = "Wipe now"; replyTo = null; $("rbar").hidden = true; $("typing").hidden = true; setInput(true); clearTimeout(reportArmed); reportArmed = null; }
 
   function open(m) {
     reset(); ticket = m.ticket; peer = { alias: m.alias, pid: m.pid }; chatId = "c" + Date.now().toString(36); cl = m.cluster || 0;
@@ -97,7 +97,11 @@ const Chat = (() => {
   }
   function finish(text) {
     if (over) return; over = true; count(); SS.del("pl_room"); setInput(false); $("typing").hidden = true; sys(text);
-    if (typeof Profile !== "undefined" && Profile.data.auto) { sys("Searching for the next opposite in 4 seconds. Leave to stop."); autoT = setTimeout(() => { if ($("s-chat").classList.contains("on")) go("s-wait"); }, 4000); }
+    const bar = $("autobar"), txt = $("autotxt"), btn = $("autoBtn"), next = () => { clearTimeout(autoT); bar.hidden = true; if ($("s-chat").classList.contains("on")) go("s-wait"); };
+    const idle = () => { clearTimeout(autoT); txt.textContent = "Chat over."; btn.textContent = "Find next"; btn.onclick = next; };
+    bar.hidden = false;
+    if (typeof Profile !== "undefined" && Profile.data.auto) { let n = 3; btn.textContent = "Stay here"; btn.onclick = idle; const tick = () => { if (n <= 0) return next(); txt.textContent = "Finding your next opposite in " + n + "..."; n--; autoT = setTimeout(tick, 1000); }; tick(); }
+    else idle();
   }
   const sendRaw = (o) => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
   return {
@@ -111,7 +115,7 @@ const Chat = (() => {
     cancelReply() { replyTo = null; $("rbar").hidden = true; },
     rose() { if (!roseMine && !linked) sendRaw({ t: "rose" }); },
     typing() { const n = Date.now(); if (n - typT > 1500) { typT = n; sendRaw({ t: "typing" }); } },
-    leave() { count(); dead = true; clearTimeout(autoT); sendRaw({ t: "leave" }); try { ws && ws.close(); } catch {} ws = null; over = true; SS.del("pl_room"); },
+    leave() { count(); dead = true; clearTimeout(autoT); const ab = $("autobar"); if (ab) ab.hidden = true; sendRaw({ t: "leave" }); try { ws && ws.close(); } catch {} ws = null; over = true; SS.del("pl_room"); },
     exit() { const r = recap(); this.leave(); if (r) showRecap(r); else go("s-home"); }, // Back button: a short recap, then home
     spark() { // puts a conversation starter in the box. It never sends it for you.
       if (over) return; const g = ["What's a small thing that annoys you way too much?", "What's a hot take you'd defend to the end?", "Best meal you've ever had?", "What's something everyone loves that you don't get?", "What would you do with a free Tuesday?"];

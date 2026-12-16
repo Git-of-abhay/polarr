@@ -12,9 +12,8 @@ async function verify(env, tok) {
   try { const o = JSON.parse(new TextDecoder().decode(unb64u(p))); return o.exp > Date.now() ? o : null; } catch { return null; }
 }
 const shardFor = () => "main";
-const ipHash = async (env, req) => (await hmac(env.TOKEN_SECRET, "ip:" + (req.headers.get("cf-connecting-ip") || "x"))).slice(0, 12);
-async function ticket(env, room, p, alias, ip) { // lets exactly this person into exactly this room
-  const body = b64u(enc.encode(JSON.stringify({ r: room, p, a: alias, i: ip, exp: Date.now() + 3 * 3600000 })));
+async function ticket(env, room, p, alias) { // lets exactly this person into exactly this room
+  const body = b64u(enc.encode(JSON.stringify({ r: room, p, a: alias, exp: Date.now() + 3 * 3600000 })));
   return body + "." + (await hmac(env.TOKEN_SECRET, "ticket:" + body));
 }
 const pid = async (env, uid) => (await hmac(env.TOKEN_SECRET, "pid:" + uid)).slice(0, 10); // opaque, not the account id
@@ -29,7 +28,7 @@ export default {
     if (url.pathname === "/ws") {
       if (req.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
       if (!origins(env).includes(req.headers.get("Origin") || "")) return new Response("forbidden", { status: 403 });
-      const h = new Headers(req.headers); h.set("x-ip", await ipHash(env, req)); h.set("x-cc", (req.headers.get("cf-ipcountry") || "").slice(0, 2)); // country stays in memory, never shown
+      const h = new Headers(req.headers); h.set("x-cid", (url.searchParams.get("c") || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 16)); h.set("x-watch", url.searchParams.get("watch") === "1" ? "1" : ""); h.set("x-cc", (req.headers.get("cf-ipcountry") || "").slice(0, 2)); // country stays in memory, never shown
       return stub.fetch(new Request(req, { headers: h }));
     }
     return new Response("not found", { status: 404 });
@@ -44,16 +43,21 @@ const RELAX = 0.12; // opposite requirement drops this much per second waited, s
 
 export class Matchmaker {
   constructor(state, env) { this.state = state; this.env = env; this.joins = new Map(); this.waits = []; this.ticks = 0; }
-  async suspended(pid, ip) { // null = unknown (mod down): let them in
+  async suspended(pid) { // null = unknown (mod down): let them in
     if (!this.env.MOD || !this.env.INTERNAL_KEY) return null;
-    try { const r = await this.env.MOD.fetch("https://mod/check?pid=" + pid + "&ip=" + ip, { headers: { "x-internal-key": this.env.INTERNAL_KEY }, signal: AbortSignal.timeout(1500) }); return r.ok ? await r.json() : null; } catch { return null; }
+    try { const r = await this.env.MOD.fetch("https://mod/check?pid=" + pid, { headers: { "x-internal-key": this.env.INTERNAL_KEY }, signal: AbortSignal.timeout(1500) }); return r.ok ? await r.json() : null; } catch { return null; }
   }
 
   async fetch(req) {
     if (new URL(req.url).pathname === "/online") return Response.json(this.stats());
     const [client, server] = Object.values(new WebSocketPair());
     this.state.acceptWebSocket(server);
-    server.serializeAttachment({ st: "new", ip: req.headers.get("x-ip") || "", cc: req.headers.get("x-cc") || "" });
+    server.serializeAttachment({ st: req.headers.get("x-watch") ? "watch" : "new", cid: req.headers.get("x-cid") || "", cc: req.headers.get("x-cc") || "" });
+    if (req.headers.get("x-watch")) { // tell the newcomer the number now; tell everyone else too while it is cheap (a burst of thousands waits for the timer instead)
+      const n = this.stats().online, W = this.state.getWebSockets().filter((x) => this.att(x).st === "watch");
+      if (W.length <= 50) for (const x of W) this.send(x, { t: "online", n }); else this.send(server, { t: "online", n });
+      await this.armCount();
+    }
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -69,15 +73,15 @@ export class Matchmaker {
       if (m.age !== true) { this.send(ws, { t: "error", error: "Confirm you are 18+ first." }); return; }
       const sw = Array.isArray(m.swipes) && m.swipes.length === 10 && m.swipes.every((x) => x === -1 || x === 0 || x === 1) ? m.swipes : null;
       if (!sw) { this.send(ws, { t: "error", error: "Finish your 10 takes first." }); return; }
-      const now = Date.now(), q = (this.joins.get(a.ip) || []).filter((x) => now - x < 60000); // queue spam guard
+      const now = Date.now(), q = (this.joins.get(t.uid) || []).filter((x) => now - x < 60000); // queue spam guard
       if (q.length >= (Number(this.env.JOIN_LIMIT) || 20)) { this.send(ws, { t: "error", error: "Slow down a little, then try again." }); return; }
-      q.push(now); this.joins.set(a.ip, q);
-      const ban = await this.suspended(await pid(this.env, t.uid), a.ip);
+      q.push(now); this.joins.set(t.uid, q);
+      const ban = await this.suspended(await pid(this.env, t.uid));
       if (ban && ban.banned) { this.send(ws, { t: "error", error: "Your access is paused until " + new Date(ban.until).toUTCString() + " after reports from other people." }); return ws.close(4403, "suspended"); }
       // one live search per account: drop an older socket of the same user
       for (const o of this.state.getWebSockets()) if (o !== ws && this.att(o).uid === t.uid) { try { o.close(4000, "replaced"); } catch {} }
       ws.serializeAttachment({
-        st: "wait", ip: a.ip || "", uid: t.uid, pid: await pid(this.env, t.uid), at: Date.now(), sw,
+        st: "wait", cid: a.cid || "", uid: t.uid, pid: await pid(this.env, t.uid), at: Date.now(), sw,
         avoid: Array.isArray(m.avoid) ? m.avoid.slice(-5).map((x) => String(x).slice(0, 12)) : [],
         block: Array.isArray(m.block) ? m.block.slice(-60).map((x) => String(x).slice(0, 12)) : [],
         alias: String(m.alias || "Stranger").replace(/[^\w \-]/g, "").slice(0, 24) || "Stranger",
@@ -97,14 +101,17 @@ export class Matchmaker {
 
   stats() { // what the waiting screen shows: how many are looking and how long people really waited lately
     const w = this.waits.slice().sort((x, y) => x - y);
-    return { online: this.state.getWebSockets().length, waiting: this.state.getWebSockets().filter((x) => this.att(x).st === "wait").length, eta: w.length >= 5 ? Math.round(w[w.length >> 1]) : null };
+    const all = this.state.getWebSockets(), ids = new Set(); let anon = 0; for (const x of all) { const c = this.att(x).cid; if (c) ids.add(c); else anon++; }
+    return { online: ids.size + anon, waiting: this.state.getWebSockets().filter((x) => this.att(x).st === "wait").length, eta: w.length >= 5 ? Math.round(w[w.length >> 1]) : null };
   }
-  async arm() { if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 2000); }
+  async arm() { const cur = await this.state.storage.getAlarm(); if (!cur || cur > Date.now() + 2000) await this.state.storage.setAlarm(Date.now() + 2000); } // matching ticks every 2 s while anyone waits
+  async armCount() { if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 20000); } // otherwise just refresh the online number now and then
   async alarm() {
     const waiting = this.state.getWebSockets().filter((w) => this.att(w).st === "wait");
     for (const w of waiting) if (this.att(w).st === "wait") await this.tryMatch(w);
     if (++this.ticks % 3 === 0) { const st = this.stats(); for (const w of waiting) if (this.att(w).st === "wait") this.send(w, { t: "status", waiting: st.waiting, eta: st.eta }); } // every ~6 s, not every tick
-    if (this.state.getWebSockets().some((w) => this.att(w).st === "wait")) await this.arm();
+    const now = Date.now(); if (now - (this.lastCount || 0) > 18000) { this.lastCount = now; const n = this.stats().online; for (const w of this.state.getWebSockets()) if (this.att(w).st === "watch") this.send(w, { t: "online", n }); }
+    if (this.state.getWebSockets().some((w) => this.att(w).st === "wait")) await this.arm(); else if (this.state.getWebSockets().some((w) => this.att(w).st === "watch")) await this.armCount();
   }
 
   compat(a, b) {
@@ -135,7 +142,7 @@ export class Matchmaker {
     this.waits.push((now - a.at) / 1000, (now - b.at) / 1000); if (this.waits.length > 40) this.waits = this.waits.slice(-40);
     ws.serializeAttachment({ ...a, st: "matched" });
     best.serializeAttachment({ ...b, st: "matched" });
-    this.send(ws, { t: "matched", room, alias: b.alias, pid: b.pid, pack: b.pack, opposite: cross ? null : pct, clash, ticket: await ticket(this.env, room, a.pid, a.alias, a.ip) });
-    this.send(best, { t: "matched", room, alias: a.alias, pid: a.pid, pack: a.pack, opposite: cross ? null : pct, clash, ticket: await ticket(this.env, room, b.pid, b.alias, b.ip) });
+    this.send(ws, { t: "matched", room, alias: b.alias, pid: b.pid, pack: b.pack, opposite: cross ? null : pct, clash, ticket: await ticket(this.env, room, a.pid, a.alias) });
+    this.send(best, { t: "matched", room, alias: a.alias, pid: a.pid, pack: a.pack, opposite: cross ? null : pct, clash, ticket: await ticket(this.env, room, b.pid, b.alias) });
   }
 }

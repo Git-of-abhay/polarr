@@ -12,16 +12,15 @@ async function verify(env, tok) {
 const cors = (req, env) => { const o = req.headers.get("Origin") || ""; return { "Access-Control-Allow-Origin": (env.ALLOWED_ORIGINS || "").split(",").includes(o) ? o : "null", "Access-Control-Allow-Headers": "content-type,authorization", "Access-Control-Allow-Methods": "GET,POST,DELETE,OPTIONS", "Vary": "Origin" }; };
 const json = (req, env, body, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors(req, env), "content-type": "application/json", "cache-control": "no-store" } });
 const DAY = 86400000, PHONE = /(?:\+?\d[\s().-]*){7,}/, LINK = /https?:|www\.|\.(com|net|org|io|me|app)\b/i, PLATFORMS = ["Insta", "X", "Snapchat", "Telegram", "Discord"];
-const ipHash = async (env, req) => (await hmac(env.TOKEN_SECRET, "ip:" + (req.headers.get("cf-connecting-ip") || "x"))).slice(0, 12);
 const pidOf = async (env, uid) => (await hmac(env.TOKEN_SECRET, "pid:" + uid)).slice(0, 10);
 async function limit(env, key, max, windowMs) {
   const now = Date.now(), r = await env.DB.prepare("SELECT n,reset_at FROM rate WHERE k=?").bind(key).first();
   if (!r || r.reset_at < now) { await env.DB.prepare("INSERT OR REPLACE INTO rate(k,n,reset_at) VALUES(?,?,?)").bind(key, 1, now + windowMs).run(); return true; }
   if (r.n >= max) return false; await env.DB.prepare("UPDATE rate SET n=n+1 WHERE k=?").bind(key).run(); return true;
 }
-async function suspended(env, uid, ip) {
+async function suspended(env, uid) {
   if (!env.MOD || !env.INTERNAL_KEY) return false;
-  try { const r = await env.MOD.fetch("https://mod/check?pid=" + (await pidOf(env, uid)) + "&ip=" + ip, { headers: { "x-internal-key": env.INTERNAL_KEY }, signal: AbortSignal.timeout(1500) }); return r.ok && (await r.json()).banned === true; } catch { return false; }
+  try { const r = await env.MOD.fetch("https://mod/check?pid=" + (await pidOf(env, uid)) + "", { headers: { "x-internal-key": env.INTERNAL_KEY }, signal: AbortSignal.timeout(1500) }); return r.ok && (await r.json()).banned === true; } catch { return false; }
 }
 
 export default {
@@ -38,9 +37,8 @@ export default {
         return json(req, env, { posts: rows.map((r) => ({ id: r.id, lost: r.lost, from: r.from_alias, topic: r.topic, when: r.when_txt, msg: r.msg, platform: r.platform, handle: r.handle, at: r.created_at, mine: r.uid === t.uid })) });
       }
       if (path === "/posts" && req.method === "POST") {
-        const ip = await ipHash(env, req);
-        if (!(await limit(env, "post:" + t.uid, 3, DAY)) || !(await limit(env, "postip:" + ip, 10, DAY))) return json(req, env, { error: "You've posted a lot today. Try again tomorrow." }, 429);
-        if (await suspended(env, t.uid, ip)) return json(req, env, { error: "Your account is suspended for now." }, 403);
+        if (!(await limit(env, "post:" + t.uid, 3, DAY))) return json(req, env, { error: "You've posted a lot today. Try again tomorrow." }, 429);
+        if (await suspended(env, t.uid)) return json(req, env, { error: "Your account is suspended for now." }, 403);
         const b = await req.json().catch(() => ({})), c = (x, n) => String(x || "").trim().slice(0, n);
         const p = { lost: c(b.lost, 30), from: c(b.from, 30), topic: c(b.topic, 80), when: c(b.when, 40), msg: c(b.msg, 200), platform: c(b.platform, 12), handle: c(b.handle, 30).replace(/^@/, "") };
         if (b.age !== true) return json(req, env, { error: "Confirm you are 18+ and that this account is yours." }, 400);

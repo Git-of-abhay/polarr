@@ -3,7 +3,7 @@
 <style>
 :root{--ink:#111;--paper:#F7F1DE;--y:#FFD21F;--t:#27B7C9;--h:#FF3B6B;--w:3px;--r:10px;--d:"Arial Black","Franklin Gothic Heavy","Haettenschweiler",Impact,system-ui,sans-serif;--m:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 *{box-sizing:border-box}
-html,body{height:100%}
+html,body{height:100%}@supports (height:100dvh){html,body{height:100dvh}}
 body{margin:0;background:var(--ink);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -56,7 +56,12 @@ label.f{display:block}
 input[type=text],input[type=password]{width:100%;border:var(--w) solid var(--ink);border-radius:var(--r);background:#fff;padding:12px;margin-top:4px;box-shadow:4px 4px 0 var(--ink)}
 [hidden]{display:none!important}
 .scr:not(#s-chat)>*{flex:none}
-#credit,#made,#legal{flex:none;box-sizing:border-box;width:100%;max-width:480px;margin-inline:auto;background:var(--paper);color:var(--ink);border-inline:var(--w) solid var(--ink)}#credit{border-top:var(--w) solid var(--ink)}#legal{border-bottom:var(--w) solid var(--ink)}#credit a,#made a,#legal a{color:var(--ink)}#legal,#made{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}#legal a,#made a{font-weight:700}#made span{white-space:nowrap;font-weight:700}
+#s-wait .sp{flex:none;min-height:0}#s-wait .sp svg{max-width:230px}
+#wtime{font:900 30px var(--d);line-height:1}.tipc{transition:opacity .3s}.tipc.out{opacity:0}
+.stg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.stg i{display:block;border:var(--w) solid var(--ink);border-radius:8px;padding:6px 4px;text-align:center;font:700 11px var(--m);text-transform:uppercase;font-style:normal;background:var(--paper);color:var(--ink)}.stg i.done{background:var(--ink);color:var(--paper)}.stg i.now{background:var(--y);animation:stp 1.4s ease-in-out infinite}@keyframes stp{50%{transform:translateY(-3px)}}
+.autobar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--y);color:var(--ink);border-top:var(--w) solid var(--ink);padding:9px 14px;font:700 13px var(--m)}.autobar[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.stg i.now{animation:none}.tipc{transition:none}}
+#foot{flex:none;box-sizing:border-box;width:100%;max-width:480px;margin:0 auto;background:var(--paper);color:var(--ink);border:var(--w) solid var(--ink);border-bottom:0;padding:7px 12px calc(7px + env(safe-area-inset-bottom));font-family:var(--m)}#foot a{color:var(--ink);font-weight:700}#made{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;line-height:1.5}#made span{font-weight:800;white-space:nowrap}#credit{font-size:10.5px;line-height:1.35;margin-top:3px;opacity:.85}@media (min-width:520px){#foot{border-bottom:var(--w) solid var(--ink);margin-bottom:10px;border-radius:0 0 var(--r) var(--r)}}
 select{width:100%;border:var(--w) solid var(--ink);border-radius:var(--r);background:#fff;padding:11px 8px;margin-top:4px;font:inherit;box-shadow:4px 4px 0 var(--ink)}
 button[aria-pressed="true"].sm{background:var(--y)}
 #sparkBtn{background:var(--t)}
@@ -118,7 +123,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0}
 .tabs svg{width:22px;height:22px}
 .toast{position:absolute;left:14px;right:14px;bottom:78px;display:flex;background:var(--paper);border:var(--w) solid var(--ink);border-radius:var(--r);overflow:hidden;box-shadow:6px 6px 0 var(--ink);font:700 13px var(--m);opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .15s,transform .15s;z-index:5}
 .toast.on{opacity:1;transform:none}.toast:before{content:"";width:14px;background:var(--h);border-right:var(--w) solid var(--ink)}.toast span{padding:10px 12px}
-#credit{flex:none;font:12px/1.45 var(--m);text-align:center;padding:9px 10px}
+
 @media (prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -216,7 +221,13 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0}
 
 <section class="scr" id="s-wait" aria-labelledby="h-wait">
   <div class="sp" aria-hidden="true"><svg viewBox="0 0 320 200"><g class="bob"><g transform="translate(160 40) scale(-1.1 1.1)"><use href="#pol-b"/><g class="bl"><use href="#pf-s"/></g></g><g class="mg"><circle cx="40" cy="78" r="20" fill="#fff" stroke="#111" stroke-width="6"/><path d="M54 92L72 112" stroke="#111" stroke-width="9" stroke-linecap="round"/></g></g><g class="bob bob2"><g transform="translate(176 66) scale(1.15)"><use href="#arr-b"/><g class="bl"><use href="#af-s"/></g></g></g><rect x="0" y="162" width="320" height="38" rx="6" fill="#111"/><path d="M14 174H306" stroke="#FFD21F" stroke-width="3" stroke-dasharray="14 10"/></svg></div>
-  <h2 class="c" id="h-wait" tabindex="-1">Hunting your opposite</h2><p class="mut c" id="wst" role="status">Looking for someone who disagrees with you on everything.</p><p class="mut c" id="wmeta" role="status"></p>
+  <h2 class="c" id="h-wait" tabindex="-1">Hunting your opposite</h2>
+  <div id="wtime" class="c" aria-hidden="true">0:00</div>
+  <p class="mut c tipc" id="wst" role="status">Looking for someone who disagrees with you most.</p>
+  <div class="stg" id="wstg" aria-hidden="true"><i class="now">Exact</i><i>Wider</i><i>Closest</i></div>
+  <p class="mut c" id="wmeta" role="status"></p>
+  <div class="box"><h3>While you wait</h3><p class="in tipc" id="wtip" style="margin:0"></p></div>
+  <div class="box" id="wdef" hidden><h3>Be ready to defend</h3><p class="in tipc" id="wdt" style="margin:0"></p></div>
   <button class="btn" id="relaxBtn" hidden style="background:var(--t)" onclick="typeof Match!=='undefined'&&Match.relax()">Loosen my filters</button>
   <button class="btn" onclick="typeof Match!=='undefined'?Match.cancel():go('s-home')">Cancel search</button>
 </section>
@@ -237,6 +248,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0}
   <div class="quick"><button class="sm" id="saveBtn" onclick="typeof Chat!=='undefined'?Chat.save():toast('Chat is unavailable')"><svg class="i"><use href="#save"/></svg><span id="saveT">Save chat</span></button><button class="sm" id="wipeBtn" onclick="typeof Chat!=='undefined'&&Chat.purge()"><svg class="i"><use href="#trash"/></svg><span id="wipeT">Wipe now</span></button><button class="sm" id="sparkBtn" onclick="typeof Chat!=='undefined'&&Chat.spark()"><svg class="i"><use href="#send"/></svg><span>Spark</span></button><button class="sm" id="roseBtn" onclick="typeof Chat!=='undefined'?Chat.rose():toast('Chat is unavailable')"><svg class="i"><use href="#rose"/></svg><span id="roseT">Give a rose</span></button></div>
   <div class="box" id="rsheet" hidden role="dialog" aria-label="Why are you reporting?" style="margin:0 14px 8px"><h3>Why report?</h3><div class="in" style="display:flex;flex-wrap:wrap;gap:6px"><button class="sm" onclick="Chat.report('spam')">Spam</button><button class="sm" onclick="Chat.report('abuse')">Abuse</button><button class="sm" onclick="Chat.report('sexual')">Sexual</button><button class="sm" onclick="Chat.report('underage')">Under 18</button><button class="sm" onclick="Chat.report('scam')">Scam</button><button class="sm" onclick="Chat.report('other')">Other</button><button class="sm d" onclick="Chat.report('')">Cancel</button></div><p class="mut in" style="padding-top:0">Reporting ends the chat and blocks them for you. Enough reports of the same kind from different people pause their access.</p></div>
   <div class="note" id="rbar" hidden style="margin:0 14px 6px"><span id="rtxt" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button type="button" class="sm" onclick="Chat.cancelReply()">Cancel</button></div>
+  <div class="autobar" id="autobar" hidden role="status"><span id="autotxt"></span><button class="sm" id="autoBtn" type="button"></button></div>
   <form class="send" onsubmit="event.preventDefault();typeof Chat!=='undefined'?Chat.send():say()"><input id="msg" oninput="typeof Chat!=='undefined'&&Chat.typing()" maxlength="1000" aria-label="Message" placeholder="Say something they'll disagree with" autocomplete="off"><button>Send <svg class="i"><use href="#send"/></svg></button></form>
 </section>
 
@@ -280,9 +292,10 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0}
 <nav class="tabs" id="tabs" style="display:none" aria-label="Main"><button aria-current="page" onclick="go('s-home')"><svg class="i"><use href="#home"/></svg>Home</button><button onclick="go('s-find')"><svg class="i"><use href="#search"/></svg>Find</button><button onclick="go('s-chats')"><svg class="i"><use href="#chats"/></svg>My chats</button></nav>
 <div class="toast" id="toast" role="status"><span id="tt"></span></div>
 </main>
-<footer id="credit">Inspired by "I Hate Dating" by Nihal (<a id="x-link" href="https://x.com/Nihal_rodge" rel="noopener">@Nihal_rodge on X</a>). Repo: <a id="repo-link" href="https://github.com/MrSpideyNihal/ihatedating" rel="noopener">github.com/MrSpideyNihal/ihatedating</a></footer>
-<footer id="made" style="max-width:480px;margin:0 auto;padding:0 16px 8px;font-family:var(--m)"><span>Made by Abhay</span><a href="https://github.com/Git-of-abhay/polarr" rel="noopener">Source on GitHub</a><a href="https://buymeacoffee.com/letmecodeee" rel="noopener">Buy me a coffee</a></footer>
-<footer id="legal" style="max-width:480px;margin:0 auto;padding:0 16px 14px;font-family:var(--m)"><a href="terms.html">Terms</a><a href="privacy.html">Privacy and how chats are deleted</a><a id="status-link" href="https://polarr-watch.abcodeforces.workers.dev/" rel="noopener">Status</a></footer>
+<footer id="foot">
+<div id="made"><span>Made by Abhay</span><a href="https://github.com/Git-of-abhay/polarr" rel="noopener">Source</a><a href="https://buymeacoffee.com/letmecodeee" rel="noopener">Buy me a coffee</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a id="status-link" href="https://polarr-watch.abcodeforces.workers.dev/" rel="noopener">Status</a></div>
+<div id="credit">Inspired by "I Hate Dating" by Nihal (<a id="x-link" href="https://x.com/Nihal_rodge" rel="noopener">@Nihal_rodge on X</a>). Repo: <a id="repo-link" href="https://github.com/MrSpideyNihal/ihatedating" rel="noopener">github.com/MrSpideyNihal/ihatedating</a></div>
+</footer>
 <div id="cfbox" hidden style="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:60;background:var(--paper);border:3px solid var(--ink);padding:8px;box-shadow:5px 5px 0 var(--ink)"></div>
 <script>
 const $=id=>document.getElementById(id),PACKS={core:{name:"Core",takes:["Pineapple belongs on pizza","Mornings are the best","Cats beat dogs","Texting back instantly is desperate","Remote work beats the office","Tea beats coffee","Karaoke is for everyone","Horror movies are fun","Breakfast for dinner is elite","Hot weather beats cold"]},
@@ -310,6 +323,8 @@ document.querySelectorAll('.seg').forEach(s=>s.addEventListener('click',e=>{cons
 <script src="human.js"></script>
 <script src="auth.js"></script>
 <script src="profile.js"></script>
+<script src="presence.js"></script>
+<script src="waitui.js"></script>
 <script src="match.js"></script>
 <script src="chat.js"></script>
 <script src="social.js"></script>

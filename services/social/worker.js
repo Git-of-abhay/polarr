@@ -19,10 +19,9 @@ async function limit(env, key, max, windowMs) {
   if (r.n >= max) return false; await env.DB.prepare("UPDATE rate SET n=n+1 WHERE k=?").bind(key).run(); return true;
 }
 const PHONE = /(?:\+?\d[\s().-]*){7,}/, LINK = /https?:|www\.|\.(com|net|org|io|me|app)\b/i;
-const ipHash = async (env, req) => (await hmac(env.TOKEN_SECRET, "ip:" + (req.headers.get("cf-connecting-ip") || "x"))).slice(0, 12);
-async function suspended(env, uid, ip) { // true if the mod service says so; fails open
+async function suspended(env, uid) { // true if the mod service says so; fails open
   if (!env.MOD || !env.INTERNAL_KEY) return false;
-  try { const r = await env.MOD.fetch("https://mod/check?pid=" + (await pidOf(env, uid)) + "&ip=" + ip, { headers: { "x-internal-key": env.INTERNAL_KEY }, signal: AbortSignal.timeout(1500) }); return r.ok && (await r.json()).banned === true; } catch { return false; }
+  try { const r = await env.MOD.fetch("https://mod/check?pid=" + (await pidOf(env, uid)) + "", { headers: { "x-internal-key": env.INTERNAL_KEY }, signal: AbortSignal.timeout(1500) }); return r.ok && (await r.json()).banned === true; } catch { return false; }
 }
 async function lookup(env, username) {
   if (!env.AUTH || !env.INTERNAL_KEY) return null;
@@ -64,9 +63,8 @@ export default {
           return { id: r.id, alias: mineFirst ? r.a2 : r.a1, username: n.username || null, kind: n.kind || null, since: r.created_at }; }) });
       }
       if (path === "/requests" && req.method === "POST") {
-        const ip = await ipHash(env, req);
-        if (!(await limit(env, "req:" + t.uid, 10, 86400000)) || !(await limit(env, "reqip:" + ip, 25, 86400000))) return json(req, env, { error: "You've sent a lot of requests today. Try again tomorrow." }, 429);
-        if (await suspended(env, t.uid, ip)) return json(req, env, { error: "Your account is suspended for now." }, 403);
+        if (!(await limit(env, "req:" + t.uid, 10, 86400000))) return json(req, env, { error: "You've sent a lot of requests today. Try again tomorrow." }, 429);
+        if (await suspended(env, t.uid)) return json(req, env, { error: "Your account is suspended for now." }, 403);
         const b = await req.json().catch(() => ({})), name = String(b.username || "").trim().toLowerCase().replace(/^@/, ""), note = String(b.note || "").trim();
         if (!/^[a-z0-9_]{3,20}$/.test(name)) return json(req, env, { error: "Enter their exact username (3 to 20 letters, numbers or underscore)." }, 400);
         if (note.length > 200) return json(req, env, { error: "Keep the note under 200 characters." }, 400);

@@ -22,7 +22,7 @@ export default {
     if (!origins(env).includes(req.headers.get("Origin") || "")) return new Response("forbidden", { status: 403 });
     const c = await verify(env, url.searchParams.get("k"));
     if (!c) return new Response("bad ticket", { status: 401 });
-    const h = new Headers(req.headers); h.set("x-claims", JSON.stringify({ p: c.p, a: c.a, r: c.r, i: c.i || "" }));
+    const h = new Headers(req.headers); h.set("x-claims", JSON.stringify({ p: c.p, a: c.a, r: c.r }));
     return env.ROOM.get(env.ROOM.idFromName(c.r)).fetch(new Request(req, { headers: h }));
   },
 };
@@ -46,9 +46,9 @@ export class Room {
   }
   async reportToMod(reporter, reason) { // tell the mod service who reported whom (it decides about suspensions)
     try {
-      const parts = (await this.state.storage.get("parts")) || {}, ips = (await this.state.storage.get("ips")) || {}, target = Object.keys(parts).find((x) => x !== reporter);
+      const parts = (await this.state.storage.get("parts")) || {}, target = Object.keys(parts).find((x) => x !== reporter);
       if (!target || !this.env.MOD || !this.env.INTERNAL_KEY) return;
-      await this.env.MOD.fetch("https://mod/report", { method: "POST", headers: { "x-internal-key": this.env.INTERNAL_KEY, "content-type": "application/json" }, body: JSON.stringify({ reporter, target, reason, reporterIp: ips[reporter], targetIp: ips[target] }), signal: AbortSignal.timeout(2000) });
+      await this.env.MOD.fetch("https://mod/report", { method: "POST", headers: { "x-internal-key": this.env.INTERNAL_KEY, "content-type": "application/json" }, body: JSON.stringify({ reporter, target, reason}), signal: AbortSignal.timeout(2000) });
     } catch {}
   }
   async schedule(at) { await this.state.storage.put("wipeAt", at); await this.state.storage.setAlarm(at); }
@@ -62,7 +62,6 @@ export class Room {
     let parts = (await st.get("parts")) || {};
     if (!parts[me.p]) { if (Object.keys(parts).length >= 2) return new Response("full", { status: 403 }); parts[me.p] = me.a; await st.put("parts", parts); }
     if (!(await st.get("born"))) { await st.put("born", Date.now()); await st.put("room", me.r); await this.schedule(Date.now() + MAXLIFE); }
-    const ips = (await st.get("ips")) || {}; if (me.i && ips[me.p] !== me.i) { ips[me.p] = me.i; await st.put("ips", ips); }
     const ended = await st.get("ended");
     if (!ended) await this.schedule((await st.get("born")) + MAXLIFE); // someone is (back) in a live chat: undo any idle wipe
     for (const w of this.mine(me.p)) { try { w.close(4000, "replaced"); } catch {} }

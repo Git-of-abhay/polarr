@@ -5,8 +5,9 @@ const Profile = (() => {
   const NAME = { m: "Men", f: "Women", any: "Anyone" }, MNAME = { mild: "Mild", strong: "Strong", exact: "Exact" };
   const PK = { Core: "core", "Food fights": "food", "Life choices": "life", "Pop and play": "fun" };
   const LANG = { any: "Any language", en: "English", hi: "Hindi", bn: "Bengali", ta: "Tamil", te: "Telugu", mr: "Marathi", ur: "Urdu", es: "Spanish", fr: "French", de: "German", pt: "Portuguese", ar: "Arabic", ru: "Russian", ja: "Japanese", zh: "Chinese", id: "Indonesian", tr: "Turkish" };
-  let p = { v: 2, me: "", want: "any", mode: "exact", sets: {}, pack: "core", lang: [], near: false, swipes: null, auto: false }, tmp = [];
+  let p = { v: 2, me: "", want: "any", mode: "exact", sets: {}, pack: "core", lang: [], near: false, swipes: null, auto: true }, tmp = [];
   try { Object.assign(p, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
+  if (!p.autoNext) { p.autoNext = 1; p.auto = true; } // auto-next became the default; applies once, then your choice sticks
   if (!p.sets) p.sets = {}; if (Array.isArray(p.swipes) && p.swipes.length === 10 && !p.sets.core) p.sets.core = p.swipes; // saved before packs existed
   if (!PK_OK(p.pack)) p.pack = "core"; if (!Array.isArray(p.lang)) p.lang = [];
   function PK_OK(x) { return ["core", "food", "life", "fun"].includes(x); }
