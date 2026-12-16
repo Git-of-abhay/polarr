@@ -115,7 +115,7 @@ const Chat = (() => {
     cancelReply() { replyTo = null; $("rbar").hidden = true; },
     rose() { if (!roseMine && !linked) sendRaw({ t: "rose" }); },
     typing() { const n = Date.now(); if (n - typT > 1500) { typT = n; sendRaw({ t: "typing" }); } },
-    leave() { count(); dead = true; clearTimeout(autoT); const ab = $("autobar"); if (ab) ab.hidden = true; sendRaw({ t: "leave" }); try { ws && ws.close(); } catch {} ws = null; over = true; SS.del("pl_room"); },
+    leave() { count(); dead = true; clearTimeout(autoT); const ab = $("autobar"); if (ab) ab.hidden = true; const w = ws; if (w && w.readyState === 0) w.addEventListener("open", () => { try { w.send(JSON.stringify({ t: "leave" })); w.close(); } catch {} }); /* still connecting: say goodbye the moment it opens */ else { sendRaw({ t: "leave" }); try { w && w.close(); } catch {} } ws = null; over = true; SS.del("pl_room"); },
     exit() { const r = recap(); this.leave(); if (r) showRecap(r); else go("s-home"); }, // Back button: a short recap, then home
     spark() { // puts a conversation starter in the box. It never sends it for you.
       if (over) return; const g = ["What's a small thing that annoys you way too much?", "What's a hot take you'd defend to the end?", "Best meal you've ever had?", "What's something everyone loves that you don't get?", "What would you do with a free Tuesday?"];

@@ -9,6 +9,7 @@
 <ul>
 <li>While you chat, messages sit in a temporary room on Cloudflare, only so both of you can reconnect after a dropped connection.</li>
 <li>The room is wiped <b>5 minutes after the chat ends</b> or goes quiet, and at the latest <b>3 hours after it started</b>.</li>
+<li>While a chat is live, its messages are held in the memory of a server process, not written to any disk or database. If that process restarts, the chat disappears sooner than the times above.</li>
 <li>Either of you can press <b>Wipe now</b> to delete the room for both of you immediately.</li>
 <li>Messages are <b>never</b> copied into the accounts, profiles, links or board databases.</li>
 <li>Links and phone numbers are removed from messages before the other person sees them.</li>

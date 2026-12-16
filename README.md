@@ -14,7 +14,7 @@ Inspired by [I Hate Dating](https://github.com/MrSpideyNihal/ihatedating) by Nih
 
 - Opposite matching is free. No tokens, no paywall.
 - Guest by default, or a username and password. Usernames are never shown in chat; you get a random nickname.
-- Chats are temporary: deleted 5 minutes after they end (3 hours at most). Saving a chat needs both people to agree and stays on your device.
+- Chats are temporary and live only in server memory (nothing is written to a database): gone 5 minutes after they end (3 hours at most), or sooner if the server restarts. Saving a chat needs both people to agree and stays on your device.
 - Hearts on messages, a rose to the person. Two roses make a link.
 - Find someone by exact username (with a note), or use the Lost and Found board.
 - Four takes packs, language and country preference, wait-time estimate, chat recap, private streak.
